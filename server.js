@@ -7,13 +7,23 @@ dotenv.config()
 
 const app = express()
 
+/* ================= CORS ================= */
+app.use(cors({
+  origin: [
+    "https://www.ajimenez.studio",
+    "http://localhost:5173"
+  ],
+  methods: ["GET", "POST"],
+  credentials: true
+}))
+
 /* ================= MIDDLEWARE ================= */
-app.use(cors())
 app.use(express.json())
 
-/* ================= DEBUG ENV ================= */
-console.log("📧 EMAIL LOADED:", process.env.EMAIL ? "YES ✅" : "NO ❌")
-console.log("🔐 APP PASSWORD LOADED:", process.env.APP_PASSWORD ? "YES ✅" : "NO ❌")
+/* ================= ROOT ================= */
+app.get("/", (req, res) => {
+  res.send("🚀 Server is running")
+})
 
 /* ================= EMAIL SETUP ================= */
 const transporter = nodemailer.createTransport({
@@ -24,26 +34,23 @@ const transporter = nodemailer.createTransport({
     user: process.env.EMAIL,
     pass: process.env.APP_PASSWORD
   },
-  connectionTimeout: 10000, // 🔥 prevent hanging
+  connectionTimeout: 10000,
   greetingTimeout: 10000,
   socketTimeout: 10000
 })
 
-/* ================= VERIFY CONNECTION ================= */
-transporter.verify((err, success) => {
-  if (err) {
-    console.error("❌ Email server error:", err)
-  } else {
-    console.log("✅ Email server ready")
-  }
-})
-
-/* ================= ROUTE ================= */
+/* ================= CONTACT ROUTE ================= */
 app.post("/api/contact", async (req, res) => {
   console.log("🔥 CONTACT HIT")
 
   try {
     const { name, email, message } = req.body
+
+    console.log("📩 Incoming:", { name, email, message })
+
+    if (!name || !email || !message) {
+      return res.status(400).json({ error: "Missing fields" })
+    }
 
     const info = await transporter.sendMail({
       from: `"${name}" <${process.env.EMAIL}>`,
@@ -66,14 +73,9 @@ app.post("/api/contact", async (req, res) => {
   }
 })
 
-/* ================= HEALTH CHECK ================= */
-app.get("/", (req, res) => {
-  res.send("🚀 Server is running")
-})
-
 /* ================= SERVER ================= */
-const PORT = 5050
+const PORT = process.env.PORT || 5050
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`)
+  console.log(`🚀 Server running on port ${PORT}`)
 })
