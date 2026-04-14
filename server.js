@@ -17,11 +17,16 @@ console.log("🔐 APP PASSWORD LOADED:", process.env.APP_PASSWORD ? "YES ✅" : 
 
 /* ================= EMAIL SETUP ================= */
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.EMAIL,
     pass: process.env.APP_PASSWORD
-  }
+  },
+  connectionTimeout: 10000, // 🔥 prevent hanging
+  greetingTimeout: 10000,
+  socketTimeout: 10000
 })
 
 /* ================= VERIFY CONNECTION ================= */
@@ -35,38 +40,29 @@ transporter.verify((err, success) => {
 
 /* ================= ROUTE ================= */
 app.post("/api/contact", async (req, res) => {
+  console.log("🔥 CONTACT HIT")
+
   try {
     const { name, email, message } = req.body
 
-    console.log("📨 Incoming message:", { name, email })
-
-    if (!name || !email || !message) {
-      return res.status(400).json({ error: "Missing fields" })
-    }
-
-    const mailOptions = {
-      from: `"Portfolio Contact" <${process.env.EMAIL}>`, // safer for Gmail
+    const info = await transporter.sendMail({
+      from: `"${name}" <${process.env.EMAIL}>`,
+      replyTo: email,
       to: process.env.EMAIL,
-      subject: `🔥 New Message from ${name}`,
-      text: `
-You received a new message from your portfolio:
+      subject: `New Message from ${name}`,
+      text: message
+    })
 
-Name: ${name}
-Email: ${email}
-
-Message:
-${message}
-      `
-    }
-
-    await transporter.sendMail(mailOptions)
-
-    console.log("✅ Email sent successfully")
+    console.log("✅ EMAIL SENT:", info.messageId)
 
     res.json({ success: true })
   } catch (err) {
-    console.error("❌ Email failed:", err)
-    res.status(500).json({ error: "Email failed" })
+    console.error("❌ EMAIL ERROR:", err)
+
+    res.status(500).json({
+      error: "Email failed",
+      details: err.message
+    })
   }
 })
 
