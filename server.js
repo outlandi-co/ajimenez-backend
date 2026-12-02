@@ -10,10 +10,12 @@ const app = express()
 /* ================= CORS ================= */
 app.use(cors({
   origin: [
+    "https://ajimenez.studio",
     "https://www.ajimenez.studio",
     "http://localhost:5173"
   ],
-  methods: ["GET", "POST"],
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type"],
   credentials: true
 }))
 
